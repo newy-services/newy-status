@@ -1,16 +1,16 @@
-name: Synthetic Status Monitor & GitHub Pages Deploy
+name: Deploy Newy Status to GitHub Pages
 
 on:
-  schedule:
-    # Runs every Monday at 2:00 AM UTC (after midnight deployment completes) against deployed Azure dev environment
-    - cron: '0 2 * * 1'
-  workflow_dispatch:
   push:
     branches:
       - main
+  workflow_dispatch:
+  schedule:
+    # Runs every Monday at 2:00 AM UTC (after midnight deployment completes) against deployed Azure dev environment
+    - cron: '0 2 * * 1'
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 
@@ -19,99 +19,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  probe:
+  build:
     runs-on: ubuntu-latest
     environment: dev
     steps:
-      - name: Checkout status repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Probe public Newy endpoints
+      - name: Inject Gateway URL into config.json
         env:
           NEWY_GATEWAY_URL: ${{ vars.NEWY_GATEWAY_URL }}
-        shell: pwsh
         run: |
-          if ([string]::IsNullOrWhiteSpace($env:NEWY_GATEWAY_URL)) {
-            throw "NEWY_GATEWAY_URL variable is not configured in the 'dev' environment."
-          }
-
-          $baseUrl = $env:NEWY_GATEWAY_URL.TrimEnd('/')
-          $targets = @(
-            @{ name = "Newy Web App";           url = "$baseUrl/" },
-            @{ name = "Newy API (Liveness)";    url = "$baseUrl/api/alive" },
-            @{ name = "Newy API (Readiness)";   url = "$baseUrl/api/health" },
-            @{ name = "Newy API (Status Feed)"; url = "$baseUrl/api/status" }
-          )
-
-          $existingHistory = @{}
-          if (Test-Path "status.json") {
-            try {
-              $prev = Get-Content "status.json" -Raw | ConvertFrom-Json
-              foreach ($svc in $prev.services) {
-                $existingHistory[$svc.name] = @($svc.history)
-              }
-            } catch { }
-          }
-
-          $now = (Get-Date).ToUniversalTime().ToString("o")
-          $results = @()
-          $overall = "Healthy"
-
-          foreach ($t in $targets) {
-            $sw = [System.Diagnostics.Stopwatch]::StartNew()
-            $code = 0
-            $state = "Unhealthy"
-            try {
-              $resp = Invoke-WebRequest -Uri $t.url -TimeoutSec 15 -SkipHttpErrorCheck
-              $code = [int]$resp.StatusCode
-              if ($code -ge 200 -and $code -lt 400) {
-                $state = if ($resp.Content -match '"Unhealthy"') { "Unhealthy" }
-                         elseif ($resp.Content -match '"Degraded"') { "Degraded" }
-                         else { "Healthy" }
-              }
-            } catch {
-              $code = 0
-              $state = "Unhealthy"
-            }
-            $sw.Stop()
-
-            if ($state -eq "Unhealthy") { $overall = "Unhealthy" }
-            elseif ($state -eq "Degraded" -and $overall -ne "Unhealthy") { $overall = "Degraded" }
-
-            $hist = @()
-            if ($existingHistory.ContainsKey($t.name)) {
-              $hist = @($existingHistory[$t.name])
-            }
-            $hist += @{ at = $now; status = $state }
-            if ($hist.Count -gt 90) {
-              $hist = $hist[($hist.Count - 90)..($hist.Count - 1)]
-            }
-
-            $results += @{
-              name = $t.name
-              url = $t.url
-              status = $state
-              httpCode = $code
-              latencyMs = [int]$sw.ElapsedMilliseconds
-              history = $hist
-            }
-          }
-
-          $payload = @{
-            generatedAt = $now
-            overallStatus = $overall
-            services = $results
-          } | ConvertTo-Json -Depth 6
-
-          [System.IO.File]::WriteAllText((Join-Path $PWD "status.json"), $payload, [System.Text.UTF8Encoding]::new($false))
-
-      - name: Commit updated status.json
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add status.json
-          git diff --cached --quiet || git commit -m "Update status.json [skip ci]"
-          git push
+          printf '{"apiBaseUrl":"%s"}\n' "$NEWY_GATEWAY_URL" > config.json
 
   deploy:
     needs: probe
@@ -131,6 +50,13 @@ jobs:
         with:
           path: "."
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

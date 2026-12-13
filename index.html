@@ -1,192 +1,130 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-domain="status" data-static-status="true">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Newy Status</title>
-  <style>
-    :root {
-      color-scheme: light dark;
-      --bg: #f8f9fa;
-      --surface: #ffffff;
-      --border: #e2e8f0;
-      --text: #111827;
-      --muted: #6b7280;
-      --ok-bg: #dcfce7;
-      --ok-fg: #166534;
-      --warn-bg: #fef3c7;
-      --warn-fg: #92400e;
-      --down-bg: #fee2e2;
-      --down-fg: #991b1b;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #111318;
-        --surface: #1b1f27;
-        --border: #2d3340;
-        --text: #f3f4f6;
-        --muted: #9ca3af;
-        --ok-bg: #14532d;
-        --ok-fg: #bbf7d0;
-        --warn-bg: #78350f;
-        --warn-fg: #fde68a;
-        --down-bg: #7f1d1d;
-        --down-fg: #fecaca;
-      }
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-    }
-    main {
-      max-width: 52rem;
-      margin: 0 auto;
-      padding: 2rem 1.25rem 4rem;
-    }
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      margin-bottom: 1.5rem;
-    }
-    h1 { margin: 0; font-size: 1.75rem; }
-    .meta { color: var(--muted); font-size: 0.9rem; }
-    .banner {
-      border-radius: 1rem;
-      padding: 1.25rem 1.5rem;
-      font-weight: 600;
-      font-size: 1.1rem;
-      margin-bottom: 1.75rem;
-    }
-    .banner.Healthy { background: var(--ok-bg); color: var(--ok-fg); }
-    .banner.Degraded { background: var(--warn-bg); color: var(--warn-fg); }
-    .banner.Unhealthy { background: var(--down-bg); color: var(--down-fg); }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 1rem;
-      padding: 1.25rem 1.5rem;
-      margin-bottom: 1rem;
-    }
-    .card-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 1rem;
-      flex-wrap: wrap;
-    }
-    .service-name { font-weight: 600; font-size: 1.05rem; }
-    .service-url { color: var(--muted); font-size: 0.85rem; word-break: break-all; }
-    .badge {
-      border-radius: 999px;
-      padding: 0.25rem 0.75rem;
-      font-size: 0.85rem;
-      font-weight: 600;
-    }
-    .badge.Healthy { background: var(--ok-bg); color: var(--ok-fg); }
-    .badge.Degraded { background: var(--warn-bg); color: var(--warn-fg); }
-    .badge.Unhealthy { background: var(--down-bg); color: var(--down-fg); }
-    .history {
-      display: flex;
-      gap: 2px;
-      margin-top: 0.9rem;
-      height: 1.25rem;
-    }
-    .tick {
-      flex: 1;
-      border-radius: 2px;
-      background: var(--border);
-    }
-    .tick.Healthy { background: #22c55e; }
-    .tick.Degraded { background: #f59e0b; }
-    .tick.Unhealthy { background: #ef4444; }
-  </style>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Newy Platform Health &amp; Service Status Monitoring" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141218" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Newy Status" />
+    <title>Service Statuses - Newy Status</title>
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png" />
+    <link rel="preload" href="css/site.css" as="style" />
+    <link rel="stylesheet" href="css/site.css" />
+    <link rel="stylesheet" href="lib/bootstrap-table/dist/bootstrap-table.min.css" />
+    <link rel="stylesheet" href="css/status.css" />
 </head>
-<body>
-  <main>
-    <header>
-      <h1>Newy System Status</h1>
-      <div class="meta" id="updated-at">Loading status...</div>
+<body class="d-flex flex-column min-vh-100 bg-body">
+    <header class="w-100">
+        <!-- Desktop & Tablet Top Navigation (>= md: 768px+) -->
+        <nav class="d-none d-md-flex navbar navbar-expand-md bg-body-tertiary border-0 py-2 mb-3 mb-md-4 w-100 rounded-0" aria-label="Primary Navigation">
+            <div class="container-fluid px-3 px-md-4 d-flex justify-content-between align-items-center">
+                <a class="navbar-brand fw-bold text-body-emphasis d-inline-flex align-items-center gap-2" href="./">
+                    <span>Newy Status</span>
+                </a>
+                <div class="navbar-collapse collapse d-flex justify-content-between">
+                    <ul class="navbar-nav flex-grow-1 d-flex flex-row align-items-center gap-2">
+                        <li class="nav-item">
+                            <button id="push-subscribe-btn" type="button" class="btn btn-sm btn-secondary rounded-pill px-3 py-1 fw-semibold m3-press-scale">
+                                Subscribe to Alerts
+                            </button>
+                            <button id="push-unsubscribe-btn" type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 py-1 fw-semibold m3-press-scale d-none">
+                                Unsubscribe
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button id="push-test-btn" type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 fw-semibold m3-press-scale d-none">
+                                Test Alert
+                            </button>
+                        </li>
+                    </ul>
+                    <div class="d-flex align-items-center gap-2 me-2">
+                        <span id="push-status-badge" class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill px-3 py-1 fw-semibold">Alerts</span>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Mobile Top Header Bar (< md: Foldable coverscreen & Candy phone) -->
+        <div class="d-md-none d-flex align-items-center justify-content-between bg-body-tertiary border-0 px-3 py-2 mb-3 w-100 rounded-0">
+            <a class="navbar-brand fw-bold text-body-emphasis text-decoration-none fs-5 d-inline-flex align-items-center gap-2" href="./">
+                <span>Newy Status</span>
+            </a>
+            <span id="push-status-badge-mobile" class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill px-2 py-1 small fw-semibold">Alerts</span>
+        </div>
     </header>
-    <section class="banner Healthy" id="overall-banner">Checking systems...</section>
-    <section id="services-list" aria-live="polite"></section>
-  </main>
-  <script>
-    const bannerLabels = {
-      Healthy: "All Systems Operational",
-      Degraded: "Degraded Performance",
-      Unhealthy: "Major Service Outage"
-    };
 
-    async function loadStatus() {
-      const banner = document.getElementById("overall-banner");
-      const updatedAt = document.getElementById("updated-at");
-      const list = document.getElementById("services-list");
-      try {
-        const res = await fetch(`./status.json?t=${Date.now()}`, { cache: "no-store" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
+    <div class="container-fluid px-3 px-md-4 flex-grow-1 pb-5 pb-md-0 d-flex flex-column">
+        <main role="main" class="flex-grow-1 d-flex flex-column pb-3">
+            <div id="push-status-feedback" class="alert alert-dismissible fade show d-none rounded-4 mb-3" role="alert" aria-live="polite"></div>
 
-        const overall = data.overallStatus || "Unhealthy";
-        banner.className = `banner ${overall}`;
-        banner.textContent = bannerLabels[overall] || overall;
-        updatedAt.textContent = data.generatedAt
-          ? `Last checked: ${new Date(data.generatedAt).toLocaleString()}`
-          : "Unknown check time";
+            <div class="one-ui-header d-flex flex-wrap align-items-center justify-content-center justify-content-md-between gap-3 mb-3 mb-md-4 w-100">
+                <h1 class="one-ui-title display-6 fs-3 fs-md-2 fw-bold text-body-emphasis mb-0">Service Statuses</h1>
+                <button id="status-refresh-btn" type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 fw-semibold m3-press-scale">
+                    Refresh
+                </button>
+            </div>
 
-        list.innerHTML = "";
-        for (const svc of data.services || []) {
-          const card = document.createElement("article");
-          card.className = "card";
+            <div class="one-ui-body flex-grow-1 d-flex flex-column w-100">
+                <div class="card m3-table-container">
+                    <div class="table-responsive w-100 px-0">
+                        <table id="servicestatus-table"
+                               class="table table-hover align-middle mb-0 bg-transparent w-100"
+                               data-toggle="table"
+                               data-overflow-card-view="true"
+                               data-min-width="768"
+                               data-classes="table table-hover align-middle mb-0 bg-transparent">
+                            <thead class="bg-body-secondary text-body-secondary small text-uppercase fw-semibold">
+                                <tr>
+                                    <th data-field="name" class="px-3 px-sm-4 py-3 border-0 text-nowrap">Name</th>
+                                    <th data-field="status" class="px-3 px-sm-4 py-3 border-0 text-nowrap">Status</th>
+                                    <th data-field="url" class="px-3 px-sm-4 py-3 border-0 text-nowrap">Url</th>
+                                    <th data-field="lastexecuted" class="px-3 px-sm-4 py-3 border-0 text-nowrap">Last Executed</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
 
-          const head = document.createElement("div");
-          head.className = "card-head";
+    <!-- Mobile Bottom Navigation Bar (< md): Status App Menu items -->
+    <nav class="navbar fixed-bottom bg-body-tertiary border-0 d-md-none px-3 py-2 w-100" aria-label="Mobile Navigation">
+        <div class="container-fluid d-flex justify-content-around align-items-center gap-2 px-2">
+            <button id="push-subscribe-btn-mobile" type="button" class="btn btn-sm btn-secondary rounded-pill fw-semibold flex-fill text-center py-2 px-2 m3-press-scale">
+                Subscribe to Alerts
+            </button>
+            <button id="push-unsubscribe-btn-mobile" type="button" class="btn btn-sm btn-outline-danger rounded-pill fw-semibold flex-fill text-center py-2 px-2 m3-press-scale d-none">
+                Unsubscribe
+            </button>
+            <button id="push-test-btn-mobile" type="button" class="btn btn-sm btn-outline-secondary rounded-pill fw-semibold flex-fill text-center py-2 px-2 m3-press-scale d-none">
+                Test Alert
+            </button>
+        </div>
+    </nav>
 
-          const info = document.createElement("div");
-          const name = document.createElement("div");
-          name.className = "service-name";
-          name.textContent = svc.name;
-          const url = document.createElement("div");
-          url.className = "service-url";
-          url.textContent = `${svc.url} • HTTP ${svc.httpCode ?? 0} • ${svc.latencyMs ?? 0} ms`;
-          info.append(name, url);
+    <footer class="footer mt-auto py-3 bg-body-tertiary border-0 text-body-secondary d-none d-md-block">
+        <div class="container-fluid px-3 px-md-4 text-center">
+            &copy; 2026 - Newy Status
+        </div>
+    </footer>
 
-          const badge = document.createElement("span");
-          badge.className = `badge ${svc.status}`;
-          badge.textContent = svc.status;
-
-          head.append(info, badge);
-          card.appendChild(head);
-
-          if (Array.isArray(svc.history) && svc.history.length > 0) {
-            const bar = document.createElement("div");
-            bar.className = "history";
-            bar.title = `Last ${svc.history.length} checks`;
-            for (const entry of svc.history) {
-              const tick = document.createElement("span");
-              tick.className = `tick ${entry.status}`;
-              tick.title = `${entry.status} (${new Date(entry.at).toLocaleString()})`;
-              bar.appendChild(tick);
-            }
-            card.appendChild(bar);
-          }
-
-          list.appendChild(card);
-        }
-      } catch (err) {
-        banner.className = "banner Unhealthy";
-        banner.textContent = "Unable to load status.json";
-        updatedAt.textContent = String(err);
-      }
-    }
-
-    loadStatus();
-  </script>
+    <script src="lib/jquery/dist/jquery.min.js"></script>
+    <script defer src="lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script defer src="lib/bootstrap-table/dist/bootstrap-table.min.js"></script>
+    <script defer src="js/table-responsive.js"></script>
+    <script defer src="js/site.js"></script>
+    <script defer src="lib/microsoft-signalr/dist/browser/signalr.min.js"></script>
+    <script type="module" src="js/realtime.js"></script>
+    <script type="module" src="js/webpush.js"></script>
+    <script type="module" src="js/status-app.js"></script>
 </body>
 </html>
