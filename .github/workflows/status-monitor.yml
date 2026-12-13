@@ -1,0 +1,123 @@
+name: Synthetic Status Monitor & GitHub Pages Deploy
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-status
+  cancel-in-progress: true
+
+jobs:
+  probe-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout status repository
+        uses: actions/checkout@v4
+
+      - name: Probe public Newy endpoints
+        env:
+          NEWY_GATEWAY_URL: ${{ vars.NEWY_GATEWAY_URL || 'https://newy-gateway.whitedune-e966f306.canadacentral.azurecontainerapps.io' }}
+        shell: pwsh
+        run: |
+          $baseUrl = $env:NEWY_GATEWAY_URL.TrimEnd('/')
+          $targets = @(
+            @{ name = "Newy Web App";           url = "$baseUrl/" },
+            @{ name = "Newy API (Liveness)";    url = "$baseUrl/api/alive" },
+            @{ name = "Newy API (Readiness)";   url = "$baseUrl/api/health" },
+            @{ name = "Newy API (Status Feed)"; url = "$baseUrl/api/status" }
+          )
+
+          $existingHistory = @{}
+          if (Test-Path "status.json") {
+            try {
+              $prev = Get-Content "status.json" -Raw | ConvertFrom-Json
+              foreach ($svc in $prev.services) {
+                $existingHistory[$svc.name] = @($svc.history)
+              }
+            } catch { }
+          }
+
+          $now = (Get-Date).ToUniversalTime().ToString("o")
+          $results = @()
+          $overall = "Healthy"
+
+          foreach ($t in $targets) {
+            $sw = [System.Diagnostics.Stopwatch]::StartNew()
+            $code = 0
+            $state = "Unhealthy"
+            try {
+              $resp = Invoke-WebRequest -Uri $t.url -TimeoutSec 15 -SkipHttpErrorCheck
+              $code = [int]$resp.StatusCode
+              if ($code -ge 200 -and $code -lt 400) {
+                $state = if ($resp.Content -match '"Unhealthy"') { "Unhealthy" }
+                         elseif ($resp.Content -match '"Degraded"') { "Degraded" }
+                         else { "Healthy" }
+              }
+            } catch {
+              $code = 0
+              $state = "Unhealthy"
+            }
+            $sw.Stop()
+
+            if ($state -eq "Unhealthy") { $overall = "Unhealthy" }
+            elseif ($state -eq "Degraded" -and $overall -ne "Unhealthy") { $overall = "Degraded" }
+
+            $hist = @()
+            if ($existingHistory.ContainsKey($t.name)) {
+              $hist = @($existingHistory[$t.name])
+            }
+            $hist += @{ at = $now; status = $state }
+            if ($hist.Count -gt 90) {
+              $hist = $hist[($hist.Count - 90)..($hist.Count - 1)]
+            }
+
+            $results += @{
+              name = $t.name
+              url = $t.url
+              status = $state
+              httpCode = $code
+              latencyMs = [int]$sw.ElapsedMilliseconds
+              history = $hist
+            }
+          }
+
+          $payload = @{
+            generatedAt = $now
+            overallStatus = $overall
+            services = $results
+          } | ConvertTo-Json -Depth 6
+
+          [System.IO.File]::WriteAllText((Join-Path $PWD "status.json"), $payload, [System.Text.UTF8Encoding]::new($false))
+
+      - name: Commit updated status.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add status.json
+          git diff --cached --quiet || git commit -m "Update status.json [skip ci]"
+          git push
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "."
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
