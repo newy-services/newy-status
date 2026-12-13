@@ -22,9 +22,9 @@ Because GitHub Free supports GitHub Pages on **public** repositories, you can ho
    New-Item -ItemType Directory -Path .github\workflows -Force | Out-Null
    Copy-Item ..\newy-apps\infra\status-page\workflows\status-monitor.yml .github\workflows\status-monitor.yml
    ```
-4. **Set your public gateway URL** as a repository variable (if different from the default dev gateway):
+4. **Set your public gateway URL** in the `dev` GitHub environment:
    ```powershell
-   gh variable set NEWY_GATEWAY_URL --body "https://<your-gateway-or-frontdoor-host>"
+   gh variable set NEWY_GATEWAY_URL --env dev --body "https://<your-gateway-or-frontdoor-host>"
    ```
 5. **Commit and push** to `main`:
    ```powershell

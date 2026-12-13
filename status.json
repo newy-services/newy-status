@@ -1,38 +1,5 @@
 {
-  "generatedAt": "2026-12-13T00:00:00Z",
+  "generatedAt": "",
   "overallStatus": "Healthy",
-  "services": [
-    {
-      "name": "Newy Web App",
-      "url": "https://newy-gateway.whitedune-e966f306.canadacentral.azurecontainerapps.io/",
-      "status": "Healthy",
-      "httpCode": 200,
-      "latencyMs": 0,
-      "history": []
-    },
-    {
-      "name": "Newy API (Liveness)",
-      "url": "https://newy-gateway.whitedune-e966f306.canadacentral.azurecontainerapps.io/api/alive",
-      "status": "Healthy",
-      "httpCode": 200,
-      "latencyMs": 0,
-      "history": []
-    },
-    {
-      "name": "Newy API (Readiness)",
-      "url": "https://newy-gateway.whitedune-e966f306.canadacentral.azurecontainerapps.io/api/health",
-      "status": "Healthy",
-      "httpCode": 200,
-      "latencyMs": 0,
-      "history": []
-    },
-    {
-      "name": "Newy API (Status Feed)",
-      "url": "https://newy-gateway.whitedune-e966f306.canadacentral.azurecontainerapps.io/api/status",
-      "status": "Healthy",
-      "httpCode": 200,
-      "latencyMs": 0,
-      "history": []
-    }
-  ]
+  "services": []
 }

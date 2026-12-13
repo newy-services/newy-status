@@ -2,7 +2,8 @@ name: Synthetic Status Monitor & GitHub Pages Deploy
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    # Runs every Monday at 2:00 AM UTC (after midnight deployment completes) against deployed Azure dev environment
+    - cron: '0 2 * * 1'
   workflow_dispatch:
   push:
     branches:
@@ -18,20 +19,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  probe-and-deploy:
+  probe:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    environment: dev
     steps:
       - name: Checkout status repository
         uses: actions/checkout@v4
 
       - name: Probe public Newy endpoints
         env:
-          NEWY_GATEWAY_URL: ${{ vars.NEWY_GATEWAY_URL || 'https://newy-gateway.whitedune-e966f306.canadacentral.azurecontainerapps.io' }}
+          NEWY_GATEWAY_URL: ${{ vars.NEWY_GATEWAY_URL }}
         shell: pwsh
         run: |
+          if ([string]::IsNullOrWhiteSpace($env:NEWY_GATEWAY_URL)) {
+            throw "NEWY_GATEWAY_URL variable is not configured in the 'dev' environment."
+          }
+
           $baseUrl = $env:NEWY_GATEWAY_URL.TrimEnd('/')
           $targets = @(
             @{ name = "Newy Web App";           url = "$baseUrl/" },
@@ -109,6 +112,16 @@ jobs:
           git add status.json
           git diff --cached --quiet || git commit -m "Update status.json [skip ci]"
           git push
+
+  deploy:
+    needs: probe
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout updated status repository
+        uses: actions/checkout@v4
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
