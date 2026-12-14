@@ -1,0 +1,5 @@
+{
+    "MS-CST-E.vscode-devskim.ignores.ignoreFiles": [
+        "**/lib/**"
+    ]
+}
