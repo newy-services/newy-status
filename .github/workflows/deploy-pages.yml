@@ -32,16 +32,6 @@ jobs:
         run: |
           printf '{"apiBaseUrl":"%s"}\n' "$NEWY_GATEWAY_URL" > config.json
 
-  deploy:
-    needs: probe
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Checkout updated status repository
-        uses: actions/checkout@v4
-
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
