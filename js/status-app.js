@@ -88,9 +88,15 @@ function renderRows(items, baseUrl) {
     }
     window.dispatchEvent(new Event('resize'));
 }
-async function probeEndpoint(url) {
+async function probeEndpoint(url, allowOpaque = false) {
     try {
-        const res = await fetch(url, { cache: 'no-store' });
+        const res = await fetch(url, {
+            cache: 'no-store',
+            mode: allowOpaque ? 'no-cors' : 'cors'
+        });
+        if (allowOpaque && res.type === 'opaque') {
+            return 'Healthy';
+        }
         return res.ok ? 'Healthy' : 'Unhealthy';
     }
     catch {
@@ -118,15 +124,19 @@ export async function refreshStatuses() {
         }
         if (!Array.isArray(items) || items.length === 0) {
             const [appAlive, apiAlive, apiHealth] = await Promise.all([
-                probeEndpoint(baseUrl ? `${baseUrl}/` : '/'),
+                probeEndpoint(baseUrl ? `${baseUrl}/` : '/', Boolean(baseUrl)),
                 probeEndpoint(baseUrl ? `${baseUrl}/api/alive` : '/api/alive'),
                 probeEndpoint(baseUrl ? `${baseUrl}/api/health` : '/api/health')
             ]);
+            const apiStatus = apiAlive === 'Healthy' && apiHealth === 'Healthy'
+                ? 'Healthy'
+                : apiAlive === 'Healthy'
+                    ? 'Degraded'
+                    : 'Unhealthy';
             const nowIso = new Date().toISOString();
             items = [
                 { name: 'Newy App', status: appAlive, url: '/', lastExecuted: nowIso },
-                { name: 'Newy API (Liveness)', status: apiAlive, url: '/api/alive', lastExecuted: nowIso },
-                { name: 'Newy API (Readiness)', status: apiHealth, url: '/api/health', lastExecuted: nowIso }
+                { name: 'Newy API', status: apiStatus, url: '/api/swagger/index.html', lastExecuted: nowIso }
             ];
         }
         renderRows(items, baseUrl);
