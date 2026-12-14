@@ -8,4 +8,4 @@ Out-of-band static status dashboard converted from `Newy.App.Common.Status` and 
   - `${apiBaseUrl}/api/status` (and `/api/alive`, `/api/health` fallback)
   - `${apiBaseUrl}/hub` (SignalR `StatusUpdated`)
   - `${apiBaseUrl}/api/push/*` (Web Push VAPID & subscriptions)
-- **Deploy-Only Workflow**: `.github/workflows/status-monitor.yml` injects `config.json` and deploys to GitHub Pages.
+- **Deploy-Only Workflow**: `.github/workflows/deploy-pages.yml` injects `config.json` and deploys to GitHub Pages.
