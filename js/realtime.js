@@ -70,8 +70,11 @@ import { getApiBaseUrl } from './config.js';
         }
         const baseUrl = await getApiBaseUrl();
         const hubUrl = baseUrl ? `${baseUrl}${HUB_URL}` : HUB_URL;
-        const connection = new sr.HubConnectionBuilder()
-            .withUrl(hubUrl)
+        const hubBuilder = new sr.HubConnectionBuilder();
+        const configuredBuilder = baseUrl
+            ? hubBuilder.withUrl(hubUrl, { withCredentials: false })
+            : hubBuilder.withUrl(hubUrl);
+        const connection = configuredBuilder
             .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
             .configureLogging(sr.LogLevel.Information)
             .build();

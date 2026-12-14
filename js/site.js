@@ -150,8 +150,11 @@
     try {
         if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js', { scope: '/' })
-                    .catch((err) => {
+                const isStaticStatus = document.documentElement.dataset.staticStatus === 'true';
+                const registration = isStaticStatus
+                    ? navigator.serviceWorker.register('./sw.js', { scope: './' })
+                    : navigator.serviceWorker.register('/sw.js', { scope: '/' });
+                registration.catch((err) => {
                     console.warn('[Newy PWA] Service Worker registration failed:', err);
                 });
             });
